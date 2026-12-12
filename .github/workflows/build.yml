@@ -11,12 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Proje klasorunu bul
+      - name: ZIP'i ac
         run: |
-          F=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -1)
+          Z=$(find . -maxdepth 2 -name "MEGAX-AI-SYSTEM.zip" | head -1)
+          if [ -n "$Z" ]; then
+            mkdir -p /tmp/proje
+            unzip -q "$Z" -d /tmp/proje
+          else
+            mkdir -p /tmp/proje
+            cp -r . /tmp/proje
+          fi
+          F=$(find /tmp/proje -name settings.gradle.kts | head -1)
           if [ -z "$F" ]; then
-            echo "settings.gradle.kts bulunamadi. Depodaki dosyalar:"
-            find . -not -path "./.git/*" | head -50
+            echo "settings.gradle.kts bulunamadi:"
+            find /tmp/proje | head -50
             exit 1
           fi
           echo "PROJE_DIR=$(dirname "$F")" >> $GITHUB_ENV
