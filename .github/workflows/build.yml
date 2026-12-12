@@ -11,35 +11,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Proje klasorunu bul
+        run: |
+          F=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -1)
+          if [ -z "$F" ]; then
+            echo "settings.gradle.kts bulunamadi. Depodaki dosyalar:"
+            find . -not -path "./.git/*" | head -50
+            exit 1
+          fi
+          echo "PROJE_DIR=$(dirname "$F")" >> $GITHUB_ENV
+          echo "Proje: $(dirname "$F")"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: SDK bilesenlerini kontrol et
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls $ANDROID_HOME/platforms || true
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Debug APK derle
+        working-directory: ${{ env.PROJE_DIR }}
         run: gradle --no-daemon assembleDebug
 
       - name: Release APK derle
         continue-on-error: true
+        working-directory: ${{ env.PROJE_DIR }}
         run: gradle --no-daemon assembleRelease
 
       - name: APK adlandir
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/MEGAX-AI.apk
-          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk dist/MEGAX-AI-release.apk
+          cp "$PROJE_DIR/app/build/outputs/apk/debug/app-debug.apk" dist/MEGAX-AI.apk
+          if [ -f "$PROJE_DIR/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp "$PROJE_DIR/app/build/outputs/apk/release/app-release.apk" dist/MEGAX-AI-release.apk
           fi
 
       - uses: actions/upload-artifact@v4
