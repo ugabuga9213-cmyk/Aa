@@ -1,1 +1,49 @@
+name: Build MEGAX AI APK
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: SDK bilesenlerini kur
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Debug APK derle
+        run: gradle --no-daemon assembleDebug
+
+      - name: Release APK derle
+        continue-on-error: true
+        run: gradle --no-daemon assembleRelease
+
+      - name: APK adlandir
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/MEGAX-AI.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk dist/MEGAX-AI-release.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MEGAX-AI-APK
+          path: dist/*.apk
+          if-no-files-found: error
